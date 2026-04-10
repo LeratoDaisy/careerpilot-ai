@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CareerPilot AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --surface2: #1c1c28;
+    --border: rgba(255, 255, 255, 0.07);
+    --accent: #262b92;
+    --accent2: #97459e;
+    --accent3: #ff6b6b;
+    --text: #f0f0f8;
+    --muted: #7b7b9a;
+    --radius: 14px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(108,99,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(108,99,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .glow {
+    position: fixed;
+    width: 600px; height: 600px;
+    border-radius: 50%;
+    filter: blur(120px);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .glow-1 { top: -200px; left: -200px; background: rgba(108,99,255,0.12); }
+  .glow-2 { bottom: -200px; right: -200px; background: rgba(0,229,160,0.07); }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 2.5rem 1.5rem;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 2.5rem;
+  }
+  .logo {
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+  .logo span { color: var(--accent); }
+  .logo em { color: var(--accent2); font-style: normal; }
+
+  .voice-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 99px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+  }
+  .voice-badge .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--muted);
+    transition: background 0.3s;
+  }
+  .voice-badge.active .dot { background: var(--accent2); box-shadow: 0 0 8px var(--accent2); }
+  .voice-badge.speaking .dot { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    margin-bottom: 1.25rem;
+  }
+  .card-title {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 0.75rem;
+  }
+
+  textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    padding: 1rem;
+    resize: vertical;
+    min-height: 140px;
+    outline: none;
+    transition: border-color 0.2s;
+    line-height: 1.6;
+  }
+  textarea:focus { border-color: rgba(108,99,255,0.5); }
+  textarea::placeholder { color: var(--muted); }
+
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 1rem; }
+  .btn {
+    padding: 10px 22px;
+    border-radius: 10px;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #7c74ff; }
+  .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { border-color: rgba(255,255,255,0.18); }
+  .btn-success { background: var(--accent2); color: #000; }
+  .btn-success:hover { background: #00ffb3; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none !important; }
+
+  .voice-controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 1rem 1.25rem;
+    background: var(--surface2);
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    margin-top: 1rem;
+  }
+
+  #micBtn {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    background: var(--surface);
+    cursor: pointer;
+    font-size: 20px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+  #micBtn:hover { border-color: var(--accent); }
+  #micBtn.listening {
+    border-color: var(--accent3);
+    background: rgba(255,107,107,0.1);
+    animation: ripple 1s infinite;
+  }
+  #micBtn.speaking {
+    border-color: var(--accent);
+    background: rgba(108,99,255,0.15);
+  }
+  @keyframes ripple {
+    0%,100% { box-shadow: 0 0 0 0 rgba(255,107,107,0.4); }
+    50% { box-shadow: 0 0 0 10px rgba(255,107,107,0); }
+  }
+
+  .voice-text-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+  }
+  .voice-text-input::placeholder { color: var(--muted); }
+
+  #stopSpeakBtn {
+    padding: 6px 14px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,107,107,0.4);
+    background: rgba(255,107,107,0.1);
+    color: var(--accent3);
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    cursor: pointer;
+    display: none;
+  }
+  #stopSpeakBtn.visible { display: block; }
+
+  .result-area {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    min-height: 80px;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    line-height: 1.75;
+    color: var(--text);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .question-bubble {
+    background: linear-gradient(135deg, rgba(108,99,255,0.15), rgba(108,99,255,0.05));
+    border: 1px solid rgba(108,99,255,0.3);
+    border-radius: 12px;
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.6;
+    display: none;
+  }
+  .question-bubble.visible { display: block; }
+  .question-num {
+    font-size: 11px;
+    color: var(--accent);
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.1em;
+    margin-bottom: 6px;
+  }
+
+  .progress-row {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 1rem;
+  }
+  .progress-dot {
+    width: 28px; height: 4px;
+    border-radius: 2px;
+    background: var(--border);
+    transition: background 0.3s;
+  }
+  .progress-dot.done { background: var(--accent2); }
+  .progress-dot.active { background: var(--accent); }
+
+  .feedback-card {
+    border-left: 3px solid var(--accent2);
+    padding-left: 1rem;
+    margin-top: 1rem;
+  }
+  .score-badge {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 99px;
+    background: rgba(0,229,160,0.15);
+    color: var(--accent2);
+    font-size: 12px;
+    font-family: 'DM Mono', monospace;
+    margin-bottom: 0.5rem;
+  }
+
+  .status-bar {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    text-align: center;
+    margin-top: 8px;
+    min-height: 18px;
+    transition: color 0.3s;
+  }
+  .status-bar.active { color: var(--accent2); }
+  .status-bar.speaking { color: var(--accent); }
+  .status-bar.error { color: var(--accent3); }
+
+  .answer-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-top: 0.75rem;
+  }
+  #answerInput {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    padding: 10px 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  #answerInput:focus { border-color: rgba(108,99,255,0.5); }
+  #answerInput::placeholder { color: var(--muted); }
+
+  #answerMicBtn {
+    width: 42px; height: 42px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    cursor: pointer;
+    font-size: 18px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+  #answerMicBtn.listening {
+    border-color: var(--accent3);
+    background: rgba(255,107,107,0.1);
+    animation: ripple 1s infinite;
+  }
+
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 1.5rem 0;
+  }
+
+  .waveform {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    height: 24px;
+  }
+  .waveform span {
+    display: block;
+    width: 3px;
+    border-radius: 2px;
+    background: var(--accent);
+    animation: wave 1.2s ease-in-out infinite;
+  }
+  .waveform span:nth-child(2) { animation-delay: 0.1s; }
+  .waveform span:nth-child(3) { animation-delay: 0.2s; }
+  .waveform span:nth-child(4) { animation-delay: 0.3s; }
+  .waveform span:nth-child(5) { animation-delay: 0.2s; }
+  @keyframes wave {
+    0%,100% { height: 4px; }
+    50% { height: 20px; }
+  }
+
+  .hidden { display: none !important; }
+
+  select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    padding: 6px 10px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  @media (max-width: 600px) {
+    .btn-row { flex-direction: column; }
+    .btn { justify-content: center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="glow glow-1"></div>
+<div class="glow glow-2"></div>
+
+<div class="container">
+
+  <header>
+    <div class="logo">Career<span>Pilot</span> <em>AI</em></div>
+    <div class="voice-badge" id="voiceBadge">
+      <div class="dot"></div>
+      <span id="voiceBadgeText">voice ready</span>
+    </div>
+  </header>
+
+  <div class="card">
+    <div class="card-title">Your CV / Resume</div>
+    <textarea id="cv" placeholder="Paste your CV or resume text here..."></textarea>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="analyzeCV()">🔍 Analyze CV</button>
+      <button class="btn btn-success" onclick="startInterview()">🎤 Start Interview (5 Questions)</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title" style="display:flex;align-items:center;justify-content:space-between;">
+      <span>Voice / Chat with AI</span>
+      <select id="voiceSelect" title="Choose AI voice"></select>
+    </div>
+    <div class="voice-controls">
+      <button id="micBtn" title="Click to speak">🎤</button>
+      <input class="voice-text-input" id="voiceChatInput" type="text" placeholder="Or type a message and press Enter..." />
+      <div class="waveform hidden" id="waveform">
+        <span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <button id="stopSpeakBtn" onclick="stopSpeaking()">⏹ Stop</button>
+    </div>
+    <div class="status-bar" id="statusBar">ready</div>
+  </div>
+
+  <div class="card hidden" id="interviewCard">
+    <div class="card-title">Mock Interview — Question <span id="qNum">1</span> of 5</div>
+    <div class="progress-row" id="progressRow">
+      <div class="progress-dot active" id="pd0"></div>
+      <div class="progress-dot" id="pd1"></div>
+      <div class="progress-dot" id="pd2"></div>
+      <div class="progress-dot" id="pd3"></div>
+      <div class="progress-dot" id="pd4"></div>
+    </div>
+    <div class="question-bubble visible" id="questionBubble">
+      <div class="question-num" id="questionLabel">QUESTION 1</div>
+      <div id="questionText"></div>
+    </div>
+    <div class="answer-row">
+      <button id="answerMicBtn" title="Speak your answer">🎤</button>
+      <input id="answerInput" type="text" placeholder="Speak or type your answer..." />
+      <button class="btn btn-primary" onclick="submitAnswer()" id="submitAnswerBtn">Submit</button>
+    </div>
+  </div>
+
+  <div class="card" id="resultCard">
+    <div class="card-title">AI Response</div>
+    <div class="result-area" id="result">Results will appear here...</div>
+  </div>
+
+</div>
+
+<script>
+const API_KEY = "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";
+let interviewQuestions = [];
+let interviewStep = 0;
+let isListening = false;
+let isSpeaking = false;
+let recognition = null;
+let answerRecognition = null;
+let voices = [];
+let activeMode = null;
+
+function loadVoices() {
+  voices = window.speechSynthesis.getVoices();
+  const sel = document.getElementById('voiceSelect');
+  sel.innerHTML = '';
+  const english = voices.filter(v => v.lang.startsWith('en'));
+  const list = english.length ? english : voices;
+  list.forEach((v, i) => {
+    const opt = document.createElement('option');
+    opt.value = voices.indexOf(v);
+    opt.textContent = v.name.replace('Google ', '').replace('Microsoft ', '').substring(0, 22);
+    sel.appendChild(opt);
+  });
+}
+window.speechSynthesis.onvoiceschanged = loadVoices;
+loadVoices();
+
+function getSelectedVoice() {
+  const sel = document.getElementById('voiceSelect');
+  const idx = parseInt(sel.value);
+  return !isNaN(idx) ? voices[idx] : null;
+}
+
+function speak(text) {
+  window.speechSynthesis.cancel();
+  if (!text) return;
+
+
+  const clean = text
+    .replace(/#{1,6}\s/g, '')
+    .replace(/\*\*/g, '')
+    .replace(/\*/g, '')
+    .replace(/`/g, '')
+    .replace(/\n{2,}/g, '. ')
+    .replace(/\n/g, ' ')
+    .substring(0, 1000);
+
+  const utt = new SpeechSynthesisUtterance(clean);
+  const v = getSelectedVoice();
+  if (v) utt.voice = v;
+  utt.rate = 1;
+  utt.pitch = 1;
+
+  utt.onstart = () => {
+    isSpeaking = true;
+    setVoiceBadge('speaking', '🔊 speaking');
+    document.getElementById('stopSpeakBtn').classList.add('visible');
+    document.getElementById('waveform').classList.remove('hidden');
+    document.getElementById('micBtn').classList.add('speaking');
+    setStatus('AI is speaking...', 'speaking');
+  };
+  utt.onend = utt.onerror = () => {
+    isSpeaking = false;
+    document.getElementById('stopSpeakBtn').classList.remove('visible');
+    document.getElementById('waveform').classList.add('hidden');
+    document.getElementById('micBtn').classList.remove('speaking');
+    setVoiceBadge('', 'voice ready');
+    setStatus('ready', '');
+  };
+  window.speechSynthesis.speak(utt);
+}
+
+function stopSpeaking() {
+  window.speechSynthesis.cancel();
+}
+
+function createRecognition(onResult, onEnd) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return null;
+  const r = new SR();
+  r.lang = 'en-US';
+  r.interimResults = false;
+  r.maxAlternatives = 1;
+  r.onresult = (e) => onResult(e.results[0][0].transcript);
+  r.onerror = (e) => { setStatus('Mic error: ' + e.error, 'error'); };
+  r.onend = onEnd;
+  return r;
+}
+
+function setupGlobalMic() {
+  recognition = createRecognition(
+    (transcript) => {
+      document.getElementById('voiceChatInput').value = transcript;
+      handleVoiceChat(transcript);
+    },
+    () => {
+      isListening = false;
+      document.getElementById('micBtn').classList.remove('listening');
+      document.getElementById('micBtn').textContent = '🎤';
+      if (!isSpeaking) { setVoiceBadge('', 'voice ready'); setStatus('ready', ''); }
+    }
+  );
+}
+
+document.getElementById('micBtn').addEventListener('click', () => {
+  if (isSpeaking) { stopSpeaking(); return; }
+  if (!recognition) setupGlobalMic();
+  if (!recognition) { setStatus('Speech recognition not supported in this browser', 'error'); return; }
+  if (isListening) { recognition.stop(); return; }
+  stopSpeaking();
+  recognition.start();
+  isListening = true;
+  document.getElementById('micBtn').classList.add('listening');
+  document.getElementById('micBtn').textContent = '⏹';
+  setVoiceBadge('active', '🎙 listening');
+  setStatus('Listening...', 'active');
+});
+
+document.getElementById('voiceChatInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target.value.trim()) {
+    handleVoiceChat(e.target.value.trim());
+    e.target.value = '';
+  }
+});
+
+document.getElementById('answerMicBtn').addEventListener('click', () => {
+  if (!answerRecognition) {
+    answerRecognition = createRecognition(
+      (transcript) => {
+        document.getElementById('answerInput').value = transcript;
+      },
+      () => {
+        document.getElementById('answerMicBtn').classList.remove('listening');
+        document.getElementById('answerMicBtn').textContent = '🎤';
+      }
+    );
+  }
+  if (!answerRecognition) return;
+  answerRecognition.start();
+  document.getElementById('answerMicBtn').classList.add('listening');
+  document.getElementById('answerMicBtn').textContent = '⏹';
+});
+
+function setStatus(msg, type = '') {
+  const el = document.getElementById('statusBar');
+  el.textContent = msg;
+  el.className = 'status-bar' + (type ? ' ' + type : '');
+}
+
+function setVoiceBadge(type, text) {
+  const badge = document.getElementById('voiceBadge');
+  badge.className = 'voice-badge' + (type ? ' ' + type : '');
+  document.getElementById('voiceBadgeText').textContent = text;
+}
+
+async function callAI(prompt, systemMsg) {
+  try {
+    const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${API_KEY}`,
+        "HTTP-Referer": window.location.href,
+        "X-Title": "CareerPilot AI"
+      },
+      body: JSON.stringify({
+        model: "openai/gpt-4o-mini",
+        messages: [
+          { role: "system", content: systemMsg || "You are a professional career advisor and interview coach. Keep spoken responses concise and natural — no markdown, no bullet symbols, just clear sentences." },
+          { role: "user", content: prompt }
+        ]
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) return "API Error: " + (data.error?.message || "Request failed");
+    return data?.choices?.[0]?.message?.content || "No response";
+  } catch (err) {
+    return "Network error: " + err.message;
+  }
+}
+
+// ─── VOICE CHAT (general) ────────────────────────────────────────────────────
+async function handleVoiceChat(text) {
+  if (!text.trim()) return;
+  document.getElementById('voiceChatInput').value = '';
+  setResult('Thinking... 🤖');
+  setStatus('Sending to AI...', 'active');
+
+  const response = await callAI(text);
+  setResult(response);
+  speak(response);
+}
+
+// ─── ANALYZE CV ──────────────────────────────────────────────────────────────
+async function analyzeCV() {
+  const cv = document.getElementById("cv").value.trim();
+  if (!cv) { alert("Paste your CV first"); return; }
+
+  setResult("Analyzing your CV... 🤖");
+  setStatus('Analyzing CV...', 'active');
+
+  const prompt = `Analyze this CV and return:
+1. Top 5 career options based on experience
+2. Key skills identified
+3. Missing skills to develop
+4. Interview readiness score out of 10 with reasoning
+
+CV:
+${cv}`;
+
+  const response = await callAI(prompt);
+  setResult(response);
+
+  // Speak a short summary
+  const summary = `CV analysis complete. ${response.split('\n').slice(0, 3).join(' ')}`;
+  speak(summary);
+}
+
+// ─── START INTERVIEW ─────────────────────────────────────────────────────────
+async function startInterview() {
+  const cv = document.getElementById("cv").value.trim();
+  if (!cv) { alert("Paste your CV first"); return; }
+
+  setResult("Generating 5 interview questions... 🤖");
+  setStatus('Generating questions...', 'active');
+
+  const prompt = `Based on this CV, generate exactly 5 targeted interview questions. 
+Number them 1 to 5. One question per line. Do not add any extra text before or after.
+Mix technical, behavioral, and situational questions relevant to the candidate's background.
+
+CV:
+${cv}`;
+
+  const response = await callAI(prompt);
+
+  interviewQuestions = response
+    .split('\n')
+    .map(q => q.replace(/^\d+[\.\)]\s*/, '').trim())
+    .filter(q => q.length > 5)
+    .slice(0, 5);
+
+  if (interviewQuestions.length < 2) {
+    setResult("Could not generate questions. Please try again.");
+    return;
+  }
+
+  interviewStep = 0;
+  document.getElementById('interviewCard').classList.remove('hidden');
+  setResult('Interview started! Answer each question aloud or by typing.');
+  askQuestion();
+}
+
+function askQuestion() {
+  if (interviewStep >= interviewQuestions.length) {
+    finishInterview();
+    return;
+  }
+
+  const q = interviewQuestions[interviewStep];
+  const num = interviewStep + 1;
+
+  document.getElementById('qNum').textContent = num;
+  document.getElementById('questionLabel').textContent = `QUESTION ${num}`;
+  document.getElementById('questionText').textContent = q;
+  document.getElementById('answerInput').value = '';
+
+  // Update progress dots
+  for (let i = 0; i < 5; i++) {
+    const dot = document.getElementById('pd' + i);
+    dot.className = 'progress-dot' +
+      (i < interviewStep ? ' done' : i === interviewStep ? ' active' : '');
+  }
+
+  // Speak the question
+  speak(`Question ${num}: ${q}`);
+  setStatus(`Question ${num} of ${interviewQuestions.length}`, 'active');
+}
+
+async function submitAnswer() {
+  const answer = document.getElementById('answerInput').value.trim();
+  if (!answer) { setStatus('Please provide an answer first', 'error'); return; }
+
+  const question = interviewQuestions[interviewStep];
+  document.getElementById('submitAnswerBtn').disabled = true;
+  setResult(`Evaluating your answer... 🤖`);
+  setStatus('Evaluating...', 'active');
+
+  const feedbackPrompt = `
+Interview Question: ${question}
+Candidate Answer: ${answer}
+
+Evaluate this answer:
+1. Score out of 10
+2. What was good about the answer
+3. What could be improved
+4. A stronger example answer
+
+Be constructive and encouraging.`;
+
+  const feedback = await callAI(feedbackPrompt);
+
+  setResult(`Q${interviewStep + 1}: ${question}\n\nYour answer: ${answer}\n\n─── Feedback ───\n${feedback}`);
+
+  // Speak short feedback
+  const shortFeedback = feedback.split('\n').slice(0, 4).join(' ');
+  speak(shortFeedback);
+
+  document.getElementById('submitAnswerBtn').disabled = false;
+  interviewStep++;
+
+  setTimeout(() => {
+    if (interviewStep < interviewQuestions.length) {
+      askQuestion();
+    } else {
+      finishInterview();
+    }
+  }, 6000);
+}
+
+function finishInterview() {
+  document.getElementById('interviewCard').classList.add('hidden');
+  setResult("🎉 Interview complete! Great job working through all 5 questions. Review the feedback above to improve your answers.");
+  speak("Congratulations! You've completed all five interview questions. Review the feedback to improve your answers.");
+  setStatus('Interview complete!', 'active');
+}
+
+function setResult(text) {
+  document.getElementById('result').textContent = text;
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+setTimeout(loadVoices, 500);
+</script>
+</body>
+</html>
